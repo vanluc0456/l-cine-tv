@@ -74,9 +74,26 @@ const KEYBOARD_ROWS: string[][] = [
 const GRID_COLS = 5;
 const EP_COLS = 8;
 const ROW_HEIGHT = 203; // 193 card height + 10 row gap
-const APP_VERSION = '1.4.4';
-const APP_BUILD = 19;
+const APP_VERSION = '1.4.5';
+const APP_BUILD = 20;
 const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/vanluc0456/l-cine-tv/main/version.json';
+
+interface CachedSection {
+  items: TvMovieItem[];
+  hasMore: boolean;
+  page: number;
+  ts: number;
+}
+
+const sectionMemoryCache = new Map<string, CachedSection>();
+const detailMemoryCache = new Map<string, TvMovieDetail>();
+
+function getCacheKey(menuKey: MenuKey, genreI: number, countryI: number, queryStr: string): string {
+  if (menuKey === 'genre') return `genre:${GENRE_CHIPS[genreI]?.slug ?? 'all'}`;
+  if (menuKey === 'country') return `country:${COUNTRY_CHIPS[countryI]?.slug ?? 'all'}`;
+  if (menuKey === 'search') return `search:${queryStr.trim().toLowerCase()}`;
+  return menuKey;
+}
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '00:00';
@@ -314,7 +331,7 @@ export default function App() {
   }, []);
 
   const loadSectionInitial = useCallback(
-    async (menuKey: MenuKey, genreI: number, countryI: number, queryStr: string) => {
+    async (menuKey: MenuKey, genreI: number, countryI: number, queryStr: string, forceRefresh = false) => {
       const reqId = ++reqIdRef.current;
       setLoadingMore(false);
 
@@ -332,26 +349,73 @@ export default function App() {
         return;
       }
 
-      setLoading(true);
+      const cacheKey = getCacheKey(menuKey, genreI, countryI, queryStr);
+      const memHit = !forceRefresh ? sectionMemoryCache.get(cacheKey) : undefined;
+      let hadDiskCache = false;
+
       setErrorMsg('');
-      setPage(1);
       setGridIndex(0);
 
+      // 1. Instant 0ms render from in-memory cache
+      if (memHit && memHit.items.length > 0) {
+        setItems(memHit.items);
+        setHasMore(memHit.hasMore);
+        setPage(memHit.page);
+        setLoading(false);
+        // If cache is younger than 5 minutes, skip network completely
+        if (Date.now() - memHit.ts < 300000) return;
+      } else {
+        // 2. Try persistent AsyncStorage cache (~30ms) so cold start shows movies immediately
+        if (!forceRefresh && menuKey !== 'search') {
+          try {
+            const rawDisk = await AsyncStorage.getItem(`lcine_sec_${cacheKey}`);
+            if (reqId !== reqIdRef.current) return;
+            if (rawDisk) {
+              const parsed = JSON.parse(rawDisk) as CachedSection;
+              if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+                sectionMemoryCache.set(cacheKey, parsed);
+                setItems(parsed.items);
+                setHasMore(parsed.hasMore);
+                setPage(1);
+                setLoading(false);
+                hadDiskCache = true;
+              }
+            }
+          } catch {}
+        }
+        if (!hadDiskCache) {
+          setLoading(true);
+        }
+      }
+
+      // 3. Fetch fresh data from network (silently if cached UI is already visible)
       try {
         const limitCount = lowRamMode ? 20 : 30;
         const res = await fetchMenuPage(menuKey, 1, genreI, countryI, queryStr, limitCount);
         if (reqId !== reqIdRef.current) return;
 
+        const fresh: CachedSection = {
+          items: res.items,
+          hasMore: res.hasMore,
+          page: 1,
+          ts: Date.now(),
+        };
+        sectionMemoryCache.set(cacheKey, fresh);
+        if (menuKey !== 'search' && res.items.length > 0) {
+          AsyncStorage.setItem(`lcine_sec_${cacheKey}`, JSON.stringify(fresh)).catch(() => {});
+        }
+
         setItems(res.items);
         setHasMore(res.hasMore);
+        setPage(1);
         if (res.items.length === 0) {
           setErrorMsg('Không tìm thấy nội dung phù hợp.');
         }
       } catch {
         if (reqId !== reqIdRef.current) return;
-        setItems([]);
-        setHasMore(false);
-        setErrorMsg('Lỗi kết nối mạng khi tải danh sách phim. Bấm OK để thử lại.');
+        if (!memHit?.items.length && !hadDiskCache) {
+          setErrorMsg('Mạng phản hồi chậm. Bấm OK để thử tải lại.');
+        }
       } finally {
         if (reqId === reqIdRef.current) setLoading(false);
       }
@@ -384,6 +448,7 @@ export default function App() {
         const res = await fetchMenuPage(menuKey, nextPage, genreI, countryI, queryStr, limitCount);
         if (reqId !== reqIdRef.current) return;
 
+        const cacheKey = getCacheKey(menuKey, genreI, countryI, queryStr);
         setItems((prev) => {
           const seen = new Set(prev.map((x) => x.slug || x.id));
           const uniqueNew = res.items.filter((x) => {
@@ -392,7 +457,14 @@ export default function App() {
             seen.add(key);
             return true;
           });
-          return uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev;
+          const merged = uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev;
+          sectionMemoryCache.set(cacheKey, {
+            items: merged,
+            hasMore: res.hasMore && res.items.length > 0,
+            page: nextPage,
+            ts: Date.now(),
+          });
+          return merged;
         });
         setPage(nextPage);
         setHasMore(res.hasMore && res.items.length > 0);
@@ -405,16 +477,45 @@ export default function App() {
     [lowRamMode]
   );
 
+  const firstMountRef = useRef(true);
   useEffect(() => {
-    if (activeMenu === 'settings' || activeMenu === 'search') {
+    if (firstMountRef.current || activeMenu === 'settings' || activeMenu === 'search') {
+      firstMountRef.current = false;
       loadSectionInitial(activeMenu, selectedGenreIdx, selectedCountryIdx, searchQuery);
       return;
     }
     const timer = setTimeout(() => {
       loadSectionInitial(activeMenu, selectedGenreIdx, selectedCountryIdx, searchQuery);
-    }, 150);
+    }, 100);
     return () => clearTimeout(timer);
   }, [activeMenu, selectedGenreIdx, selectedCountryIdx]);
+
+  // Background prefetcher: warms up main categories so switching tabs is 0ms instant
+  useEffect(() => {
+    let cancelled = false;
+    const warmUp = async () => {
+      // Load local 114 TV channels immediately into memory cache
+      const bgMenus: MenuKey[] = ['live-tv', 'phim-le', 'phim-bo', 'hoat-hinh'];
+      for (let i = 0; i < bgMenus.length; i++) {
+        const mk = bgMenus[i];
+        await new Promise((r) => setTimeout(r, i === 0 ? 300 : i === 1 ? 3500 : 1500));
+        if (cancelled) return;
+        const cKey = getCacheKey(mk, 0, 0, '');
+        if (sectionMemoryCache.has(cKey)) continue;
+        try {
+          const res = await fetchMenuPage(mk, 1, 0, 0, '', lowRamMode ? 20 : 30);
+          if (cancelled || res.items.length === 0) continue;
+          const entry: CachedSection = { items: res.items, hasMore: res.hasMore, page: 1, ts: Date.now() };
+          sectionMemoryCache.set(cKey, entry);
+          AsyncStorage.setItem(`lcine_sec_${cKey}`, JSON.stringify(entry)).catch(() => {});
+        } catch {}
+      }
+    };
+    warmUp();
+    return () => {
+      cancelled = true;
+    };
+  }, [lowRamMode]);
 
   const checkForAppUpdate = useCallback(async () => {
     if (checkingUpdate) return;
@@ -482,6 +583,16 @@ export default function App() {
 
   const openMovieDetail = useCallback(async (item: TvMovieItem) => {
     setScreen('detail');
+    const cached = detailMemoryCache.get(item.slug);
+    if (cached) {
+      setDetail(cached);
+      setDetailLoading(false);
+      setDetailZone('actions');
+      setDetailActionIdx(0);
+      setServerIdx(0);
+      setEpisodeCursor(0);
+      return;
+    }
     setDetailLoading(true);
     setDetail(null);
     setDetailZone('actions');
@@ -490,6 +601,7 @@ export default function App() {
     setEpisodeCursor(0);
     try {
       const d = await fetchMovieDetailBySlug(item.slug, item);
+      detailMemoryCache.set(item.slug, d);
       setDetail(d);
     } catch {
       setDetail({
