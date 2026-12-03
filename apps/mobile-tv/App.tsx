@@ -74,8 +74,8 @@ const KEYBOARD_ROWS: string[][] = [
 const GRID_COLS = 5;
 const EP_COLS = 8;
 const ROW_HEIGHT = 203; // 193 card height + 10 row gap
-const APP_VERSION = '1.4.6';
-const APP_BUILD = 21;
+const APP_VERSION = '1.4.7';
+const APP_BUILD = 22;
 const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/vanluc0456/l-cine-tv/main/version.json';
 
 interface CachedSection {
@@ -584,6 +584,35 @@ export default function App() {
   );
 
   const openMovieDetail = useCallback(async (item: TvMovieItem) => {
+    // Kênh truyền hình trực tiếp: bỏ qua màn hình chi tiết, phát ngay lập tức
+    if (item.isLiveTv && item.directStreamUrl) {
+      const liveDetail: TvMovieDetail = {
+        ...item,
+        content: 'Kênh truyền hình trực tuyến phát sóng liên tục qua luồng HLS.',
+        time: 'LIVE',
+        categories: ['Truyền hình'],
+        countries: ['Việt Nam'],
+        servers: [
+          {
+            serverName: 'Trực tiếp',
+            episodes: [{ name: 'Phát Trực Tiếp', slug: 'live', m3u8: item.directStreamUrl }],
+          },
+        ],
+      };
+      setDetail(liveDetail);
+      setDetailLoading(false);
+      setServerIdx(0);
+      setPlayingEpIdx(0);
+      setPaused(false);
+      setCurrentTime(0);
+      setDuration(0);
+      setPlayerBuffering(true);
+      setPlayerError('');
+      setScreen('player');
+      resetOsdTimer();
+      return;
+    }
+
     setScreen('detail');
     const cached = detailMemoryCache.get(item.slug);
     if (cached) {
@@ -617,7 +646,7 @@ export default function App() {
     } finally {
       setDetailLoading(false);
     }
-  }, []);
+  }, [resetOsdTimer]);
 
   // Focus Prefetch: khi remote dừng ở 1 phim > 300ms, tải ngầm trước chi tiết phim vào RAM
   useEffect(() => {
@@ -773,7 +802,7 @@ export default function App() {
         return true;
       }
       if (s.screen === 'player') {
-        setScreen('detail');
+        setScreen(s.detail?.isLiveTv ? 'browse' : 'detail');
         return true;
       }
       if (s.screen === 'detail') {
@@ -1183,7 +1212,7 @@ export default function App() {
               if (playingEpIdx + 1 < eps.length) {
                 startPlayback(serverIdx, playingEpIdx + 1);
               } else {
-                setScreen('detail');
+                setScreen(detail.isLiveTv ? 'browse' : 'detail');
               }
             }}
             onError={() => {
