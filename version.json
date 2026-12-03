@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "1.4.8",
-  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.8/L-Cine-TV-v1.4.8.apk",
+  "versionCode": 24,
+  "versionName": "1.4.9",
+  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.9/L-Cine-TV-v1.4.9.apk",
   "forceUpdate": false,
-  "changelog": "Khôi phục đầy đủ Logo & Banner L Cine chuẩn Android TV ngoài màn hình chính, kèm phát Truyền hình trực tiếp ngay khi bấm."
+  "changelog": "Đồng bộ tên app & logo chuẩn web Rạp Phim 4K (Design by Văn Lực) ngoài màn hình chính Android TV và trong ứng dụng."
 }

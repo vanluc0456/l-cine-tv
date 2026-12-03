@@ -74,8 +74,8 @@ const KEYBOARD_ROWS: string[][] = [
 const GRID_COLS = 5;
 const EP_COLS = 8;
 const ROW_HEIGHT = 203; // 193 card height + 10 row gap
-const APP_VERSION = '1.4.8';
-const APP_BUILD = 23;
+const APP_VERSION = '1.4.9';
+const APP_BUILD = 24;
 const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/vanluc0456/l-cine-tv/main/version.json';
 
 interface CachedSection {
@@ -214,16 +214,15 @@ const Sidebar = memo(function Sidebar({ activeMenuIdx, sidebarCursor, inSidebar,
     <View style={styles.sidebar}>
       <View style={styles.brandHeader}>
         <View style={styles.logoBadge}>
-          <Text style={styles.logoBadgeL}>L</Text>
           <Text style={styles.logoBadgePlay}>▶</Text>
         </View>
         <View style={styles.brandTextWrap}>
           <Text style={styles.brandTitle}>
-            <Text style={styles.brandL}>L </Text>
-            <Text style={styles.brandCine}>Cine</Text>
+            <Text style={styles.brandL}>Rạp Phim </Text>
+            <Text style={styles.brandCine}>4K</Text>
           </Text>
           <Text style={styles.brandSub}>ANDROID TV</Text>
-          <Text style={styles.brandAuthor}>design by Văn Lực</Text>
+          <Text style={styles.brandAuthor}>Design by Văn Lực</Text>
         </View>
       </View>
 
@@ -1759,10 +1758,10 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#22C55E',
-    backgroundColor: '#0D1523',
+    borderColor: '#FF3B5C',
+    backgroundColor: '#131826',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1774,23 +1773,23 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   logoBadgePlay: {
-    color: '#22C55E',
-    fontSize: 10.5,
-    marginLeft: 1,
+    color: '#FF6B2C',
+    fontSize: 15,
+    marginLeft: 2,
   },
   brandTextWrap: {
     flex: 1,
   },
   brandTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
     lineHeight: 18,
   },
   brandL: {
-    color: '#EF4444',
+    color: '#FFFFFF',
   },
   brandCine: {
-    color: '#22C55E',
+    color: '#FF3B5C',
   },
   brandSub: {
     color: '#CBD5E1',

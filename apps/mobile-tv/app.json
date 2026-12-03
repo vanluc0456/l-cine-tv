@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "L Cine",
+    "name": "Rạp Phim 4K",
     "slug": "l-cine-tv",
-    "version": "1.4.8",
+    "version": "1.4.9",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.lcine.tv",
-      "versionCode": 23,
+      "versionCode": 24,
       "adaptiveIcon": {
         "backgroundColor": "#090B10"
       }
