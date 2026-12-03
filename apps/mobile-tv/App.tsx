@@ -74,8 +74,8 @@ const KEYBOARD_ROWS: string[][] = [
 const GRID_COLS = 5;
 const EP_COLS = 8;
 const ROW_HEIGHT = 203; // 193 card height + 10 row gap
-const APP_VERSION = '1.4.7';
-const APP_BUILD = 22;
+const APP_VERSION = '1.4.8';
+const APP_BUILD = 23;
 const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/vanluc0456/l-cine-tv/main/version.json';
 
 interface CachedSection {

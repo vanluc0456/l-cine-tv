@@ -2,12 +2,12 @@
   "expo": {
     "name": "L Cine",
     "slug": "l-cine-tv",
-    "version": "1.4.7",
+    "version": "1.4.8",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.lcine.tv",
-      "versionCode": 22,
+      "versionCode": 23,
       "adaptiveIcon": {
         "backgroundColor": "#090B10"
       }
