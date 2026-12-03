@@ -101,7 +101,7 @@ function mapRawItem(it: any, cdn: string = DEFAULT_IMG_CDN): TvMovieItem {
   };
 }
 
-async function fetchJsonWithTimeout(url: string, timeoutMs = 10000): Promise<any> {
+async function fetchJsonWithTimeout(url: string, timeoutMs = 7000): Promise<any> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();

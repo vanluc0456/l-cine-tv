@@ -4,7 +4,6 @@ import {
   BackHandler,
   DeviceEventEmitter,
   FlatList,
-  Image,
   Keyboard,
   Linking,
   Pressable,
@@ -15,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image as ExpoImage } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import Video, { type VideoRef } from 'react-native-video';
 import {
@@ -74,8 +74,8 @@ const KEYBOARD_ROWS: string[][] = [
 const GRID_COLS = 5;
 const EP_COLS = 8;
 const ROW_HEIGHT = 203; // 193 card height + 10 row gap
-const APP_VERSION = '1.4.5';
-const APP_BUILD = 20;
+const APP_VERSION = '1.4.6';
+const APP_BUILD = 21;
 const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/vanluc0456/l-cine-tv/main/version.json';
 
 interface CachedSection {
@@ -164,11 +164,13 @@ const MovieCard = memo(
       >
         <View style={styles.posterBox}>
           {item.posterUrl ? (
-            <Image
+            <ExpoImage
               source={{ uri: item.posterUrl }}
               style={styles.posterImg}
-              resizeMode="cover"
-              fadeDuration={0}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={item.id}
+              transition={0}
             />
           ) : (
             <View style={[styles.posterImg, styles.posterPlaceholder]}>
@@ -616,6 +618,19 @@ export default function App() {
       setDetailLoading(false);
     }
   }, []);
+
+  // Focus Prefetch: khi remote dừng ở 1 phim > 300ms, tải ngầm trước chi tiết phim vào RAM
+  useEffect(() => {
+    if (screen !== 'browse' || browseZone !== 'grid' || items.length === 0) return;
+    const item = items[Math.min(gridIndex, items.length - 1)];
+    if (!item || item.isLiveTv || !item.slug || detailMemoryCache.has(item.slug)) return;
+    const timer = setTimeout(() => {
+      fetchMovieDetailBySlug(item.slug, item)
+        .then((d) => detailMemoryCache.set(item.slug, d))
+        .catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [screen, browseZone, items, gridIndex]);
 
   const startPlayback = useCallback(
     (sIdx: number, epIdx: number) => {
@@ -1240,11 +1255,13 @@ export default function App() {
               <View style={styles.detailTopRow}>
                 <View style={styles.detailPosterWrap}>
                   {detail.posterUrl ? (
-                    <Image
+                    <ExpoImage
                       source={{ uri: detail.posterUrl }}
                       style={styles.detailPoster}
-                      resizeMode="cover"
-                      fadeDuration={0}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                      recyclingKey={detail.id}
+                      transition={0}
                     />
                   ) : (
                     <View style={[styles.detailPoster, styles.posterPlaceholder]}>
@@ -1432,11 +1449,13 @@ export default function App() {
           <View style={styles.spotlightCard}>
             <View style={styles.spotlightThumbWrap}>
               {spotlightItem.posterUrl ? (
-                <Image
+                <ExpoImage
                   source={{ uri: spotlightItem.posterUrl }}
                   style={styles.spotlightThumb}
-                  resizeMode="cover"
-                  fadeDuration={0}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={spotlightItem.id}
+                  transition={0}
                 />
               ) : (
                 <View style={[styles.spotlightThumb, styles.posterPlaceholder]}>
