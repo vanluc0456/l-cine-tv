@@ -1,7 +1,7 @@
 {
-  "versionCode": 24,
-  "versionName": "1.4.9",
-  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.9/L-Cine-TV-v1.4.9.apk",
+  "versionCode": 25,
+  "versionName": "1.4.10",
+  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.10/L-Cine-TV-v1.4.10.apk",
   "forceUpdate": false,
-  "changelog": "Đồng bộ tên app & logo chuẩn web Rạp Phim 4K (Design by Văn Lực) ngoài màn hình chính Android TV và trong ứng dụng."
+  "changelog": "Sửa lỗi trùng thuộc tính AndroidManifest.xml khi cài đặt APK trên Android TV, giữ nguyên giao diện & logo Rạp Phim 4K."
 }
