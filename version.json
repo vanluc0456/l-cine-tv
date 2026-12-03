@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "1.4.5",
-  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.5/L-Cine-TV-v1.4.5.apk",
+  "versionCode": 21,
+  "versionName": "1.4.6",
+  "apkUrl": "https://github.com/vanluc0456/l-cine-tv/releases/download/v1.4.6/L-Cine-TV-v1.4.6.apk",
   "forceUpdate": false,
-  "changelog": "Tối ưu tốc độ tải & chuyển tab tức thì: bộ nhớ đệm 2 tầng (RAM + AsyncStorage Stale-While-Revalidate), tải trước nền các danh mục chính & truyền hình, timeout/retry chống nghẽn mạng."
+  "changelog": "Nâng cấp tốc độ v1.4.6: tích hợp expo-image memory-disk cache chống tải lại ảnh poster, Focus Prefetch 300ms khi rê remote TV, và tối ưu timeout mạng."
 }
